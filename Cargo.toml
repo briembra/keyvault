@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/broker", "crates/cli", "apps/desktop"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[profile.release]
+lto = true
+
+# Argon2 is far too slow without optimisation, also while testing.
+[profile.dev.package."*"]
+opt-level = 3

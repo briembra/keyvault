@@ -1,0 +1,9 @@
+[package]
+name = "kluisje-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kluisje-broker = { path = "../broker" }
+serde_json = "1"

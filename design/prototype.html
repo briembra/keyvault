@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kluisje screen design (fake data)</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1d2433; --soft:#5b6478; --line:#dcd7cc;
+          --main:#1f5f4a; --mainink:#fff; --danger:#b3261e; --size:18px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:var(--size)/1.5 system-ui,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  body.big { --size:23px; }
+  .banner { background:#fff3c4; text-align:center; padding:6px; font-size:.8em; }
+  header { display:flex; gap:10px; align-items:center; padding:14px 20px; flex-wrap:wrap; }
+  header b { font-size:1.3em; margin-right:auto; }
+  main { max-width:760px; margin:0 auto; padding:0 20px 60px; }
+  h1 { font-size:1.6em; line-height:1.25; }
+  button { font:inherit; min-height:52px; padding:10px 20px; border-radius:12px; border:2px solid var(--line);
+           background:var(--card); color:var(--ink); cursor:pointer; }
+  button.main { background:var(--main); border-color:var(--main); color:var(--mainink); font-weight:600; }
+  button.danger { background:var(--danger); border-color:var(--danger); color:#fff; font-weight:600; }
+  button:focus-visible, input:focus-visible { outline:3px solid #e8a100; outline-offset:2px; }
+  input[type=text], input[type=password] { font:inherit; width:100%; min-height:52px; padding:10px 14px;
+           border:2px solid var(--line); border-radius:12px; background:#fff; }
+  label { display:block; font-weight:600; margin:16px 0 6px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:18px 0; }
+  .tiles button { min-height:120px; text-align:left; font-size:1.15em; }
+  .tiles span { display:block; font-size:1.8em; }
+  .box { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:18px; margin:14px 0; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .soft { color:var(--soft); }
+  .code { font:600 1.2em ui-monospace,Consolas,monospace; letter-spacing:2px; text-align:center; }
+  .overlay { position:fixed; inset:0; background:#0008; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .overlay .box { max-width:520px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="banner">Design preview. Everything here is fake. Do not type real passwords.</div>
+<header>
+  <b>Kluisje</b>
+  <button id="bigger" aria-pressed="false">Bigger text</button>
+  <span id="nav" hidden>
+    <button data-go="home">Home</button>
+    <button data-go="ai">AI tools</button>
+    <button data-go="lock">Lock</button>
+  </span>
+</header>
+<main id="app" aria-live="polite"></main>
+<div class="overlay" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dt" hidden></div>
+
+<script>
+const items = [
+  {type:"Passwords", name:"Email", user:"grandma@example.com", secret:"fake-password-123", url:"mail.example.com"},
+  {type:"Cards", name:"Bank card", user:"G. Example", secret:"4111 1111 1111 1111", url:""},
+  {type:"Secret keys", name:"OpenAI key", user:"", secret:"sk-test-FAKE-0000", url:"api.openai.com", ai:true},
+  {type:"Notes", name:"Wi-Fi at home", user:"", secret:"fake-wifi-code", url:""}
+];
+const icons = {Passwords:"🔑", Cards:"💳", "Secret keys":"🤖", Notes:"📝"};
+let aiOn = true;
+const log = ["Claude used your OpenAI key at 14:03."];
+const app = document.getElementById("app");
+const dialog = document.getElementById("dialog");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const btn = (text, go, cls="") => `<button class="${cls}" data-go="${go}">${text}</button>`;
+
+const screens = {
+  welcome: () => `<h1>Welcome. Let's make your safe.</h1>
+    <p>It keeps your passwords, cards and secret keys on <b>this computer only</b>. Three short steps.</p>
+    <div class="row">${btn("Start","step1","main")}</div>`,
+  step1: () => `<p class="soft">Step 1 of 3</p><h1>Think of one sentence you will remember</h1>
+    <p>For example: <i>my cat sleeps on the red chair</i>. Do not use this exact one.</p>
+    <label for="p">Your sentence</label><input id="p" type="password" autocomplete="off">
+    <p id="strength" class="soft">Use at least 10 characters.</p>
+    <div class="row">${btn("Next","step2","main")}${btn("Back","welcome")}</div>`,
+  step2: () => `<p class="soft">Step 2 of 3</p><h1>Print this sheet and put it in a drawer</h1>
+    <div class="box"><p>If you forget your sentence, this code gets you back in.</p>
+    <p class="code">7KQ2-M9FD-3XTA-0PBN<br>V5HE-8RWC-1JYG-4S6Z</p>
+    <p class="soft">Without the sentence and this sheet, nobody can open your safe. Not even us.</p></div>
+    <label for="c">To check: type the second block of the code</label><input id="c" type="text" autocomplete="off">
+    <p id="msg" class="soft"></p>
+    <div class="row"><button>Print</button>${btn("Next","check","main")}</div>`,
+  step3: () => `<p class="soft">Step 3 of 3</p><h1>Open with your finger or PIN?</h1>
+    <p>Windows Hello lets you open the safe without typing your sentence.</p>
+    <div class="row">${btn("Yes, please","done","main")}${btn("Not now","done")}</div>`,
+  lock: () => `<h1>Your safe is locked 🔒</h1>
+    <label for="u">Your sentence</label><input id="u" type="password" autocomplete="off">
+    <div class="row">${btn("Open","home","main")}${btn("I forgot it","forgot")}</div>`,
+  forgot: () => `<h1>Get your printed sheet</h1><p>Type the code from the sheet, then choose a new sentence.</p>
+    <label for="r">Code from the sheet</label><input id="r" type="text" autocomplete="off">
+    <div class="row">${btn("Continue","step1","main")}${btn("Back","lock")}</div>`,
+  home: () => `<label for="s">Search</label><input id="s" type="text" placeholder="What are you looking for?" autocomplete="off">
+    <div id="found"></div>
+    <div class="tiles">${Object.keys(icons).map(t =>
+      `<button data-type="${t}"><span>${icons[t]}</span>${t}<br><small class="soft">${items.filter(i=>i.type===t).length} saved</small></button>`).join("")}</div>
+    ${btn("+ Add","add","main")}`,
+  add: () => `<h1>Add something</h1><p>Paste it below. We work out what it is.</p>
+    <label for="v">Paste here</label><input id="v" type="text" autocomplete="off" placeholder="Try: sk-test or 4111 1111">
+    <p id="guess" class="soft"></p>
+    <label for="n">Name</label><input id="n" type="text" autocomplete="off">
+    <div class="row"><button class="main" id="save">Save</button>${btn("Cancel","home")}</div>`,
+  ai: () => `<h1>AI tools</h1>
+    <p>AI tools can <b>use</b> your secret keys. They never <b>see</b> them, and never see passwords or cards.</p>
+    <div class="box"><b>AI access is ${aiOn ? "ON" : "OFF"}</b>
+      <div class="row"><button class="${aiOn ? "danger" : "main"}" id="toggle">${aiOn ? "Turn off all AI access" : "Turn AI access on"}</button>
+      <button id="ask" ${aiOn ? "" : "disabled"}>Show an example request</button></div></div>
+    <h2>What happened</h2>${log.map(l=>`<div class="box">${esc(l)}</div>`).join("")}`
+};
+
+function show(name) {
+  if (name === "check") {
+    const typed = document.getElementById("c").value.trim().toUpperCase();
+    if (typed !== "M9FD") { document.getElementById("msg").textContent = "Not quite. Look at the second block, between the first two dashes."; return; }
+    name = "step3";
+  }
+  if (name === "done") name = "home";
+  dialog.hidden = true;
+  document.getElementById("nav").hidden = !["home","ai","add"].includes(name);
+  app.innerHTML = screens[name]();
+}
+
+function list(found) {
+  return found.map(i => `<div class="box"><b>${icons[i.type]} ${esc(i.name)}</b>
+    <div class="soft">${esc(i.user)}</div><div class="secret code" hidden>${esc(i.secret)}</div>
+    <div class="row"><button class="main" data-act="copy">Copy</button><button data-act="show">Show</button>
+    ${i.url ? `<button data-act="web">Open website</button>` : ""}</div></div>`).join("")
+    || `<p class="soft">Nothing here yet. Press "+ Add".</p>`;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.id === "bigger") t.setAttribute("aria-pressed", document.body.classList.toggle("big"));
+  else if (t.dataset.go) show(t.dataset.go);
+  else if (t.dataset.type) app.innerHTML = `<h1>${t.dataset.type}</h1>${list(items.filter(i=>i.type===t.dataset.type))}<div class="row">${btn("Back","home")}${btn("+ Add","add","main")}</div>`;
+  else if (t.dataset.act === "show") { const s = t.closest(".box").querySelector(".secret"); s.hidden = !s.hidden; t.textContent = s.hidden ? "Show" : "Hide"; }
+  else if (t.dataset.act === "copy") { t.textContent = "Copied. Gone in 30 seconds."; }
+  else if (t.dataset.act === "web") { t.textContent = "(would open the website)"; }
+  else if (t.id === "save") {
+    const v = document.getElementById("v").value, n = document.getElementById("n").value.trim();
+    if (!v || !n) { document.getElementById("guess").textContent = "Please paste something and give it a name."; return; }
+    items.push({type:guess(v), name:n, user:"", secret:v, url:""}); show("home");
+  }
+  else if (t.id === "toggle") { aiOn = !aiOn; log.unshift(aiOn ? "You turned AI access on." : "You turned all AI access off."); show("ai"); }
+  else if (t.id === "ask") {
+    dialog.innerHTML = `<div class="box"><h1 id="dt">An AI tool wants to use a key</h1>
+      <p><b>Who:</b> Claude<br><b>Key:</b> OpenAI key<br><b>Sends it to:</b> api.openai.com</p>
+      <p class="soft">The AI will not see the key. You will confirm with your finger or PIN.</p>
+      <div class="row"><button data-answer="once" class="main">Just once</button><button data-answer="hour">For one hour</button><button data-answer="no">No</button></div></div>`;
+    dialog.hidden = false; dialog.querySelector("button[data-answer=no]").focus();
+  }
+  else if (t.dataset.answer) {
+    log.unshift({once:"You allowed Claude to use your OpenAI key once.", hour:"You allowed Claude to use your OpenAI key for one hour.", no:"You said no to Claude."}[t.dataset.answer]);
+    show("ai");
+  }
+});
+
+function guess(v) {
+  if (/^(sk-|sk_|ghp_|github_pat_)/.test(v.trim())) return "Secret keys";
+  if (/^\d[\d ]{11,22}$/.test(v.trim())) return "Cards";
+  return "Passwords";
+}
+
+document.addEventListener("input", e => {
+  const v = e.target.value;
+  if (e.target.id === "p") document.getElementById("strength").textContent =
+    v.length < 10 ? "A bit short. Add a few more words." : v.length < 20 ? "Good. Longer is even better." : "Very good.";
+  if (e.target.id === "v") document.getElementById("guess").textContent =
+    v ? "Looks like: " + guess(v) : "";
+  if (e.target.id === "s") document.getElementById("found").innerHTML =
+    v ? list(items.filter(i => i.name.toLowerCase().includes(v.toLowerCase()))) : "";
+});
+
+show("welcome");
+</script>
+</body>
+</html>

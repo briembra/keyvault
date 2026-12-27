@@ -1,0 +1,28 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test
+      - run: cargo build --release --locked
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $exe = "target/release/Kluisje.exe"
+          "$((Get-FileHash $exe -Algorithm SHA256).Hash.ToLower())  Kluisje.exe" | Set-Content SHA256SUMS.txt
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$env:GITHUB_REF_NAME" target/release/Kluisje.exe SHA256SUMS.txt
+          --title "Keyvault $env:GITHUB_REF_NAME"
+          --notes "Early version for Windows. Built by GitHub from this tag. Not code signed and not independently reviewed: check SHA256SUMS.txt, and read the threat model before storing real secrets."

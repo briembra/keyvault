@@ -1,0 +1,9 @@
+/target
+node_modules/
+dist/
+*.kluisje
+*.db
+.env
+.env.*
+release/
+apps/desktop/gen/

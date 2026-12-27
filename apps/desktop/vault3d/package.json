@@ -1,0 +1,10 @@
+{
+  "name": "kluisje-vault3d",
+  "private": true,
+  "description": "Source of ../ui/vault3d.js, the 3D home screen. Only needed when you change it: npm ci && npm run build",
+  "scripts": {
+    "build": "esbuild vault3d.js --bundle --minify --format=iife --global-name=Vault3D --legal-comments=eof --outfile=../ui/vault3d.js"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

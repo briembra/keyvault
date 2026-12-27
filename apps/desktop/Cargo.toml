@@ -1,0 +1,37 @@
+[package]
+name = "kluisje-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "Kluisje"
+path = "src/main.rs"
+
+[dependencies]
+kluisje-core = { path = "../../crates/core" }
+kluisje-broker = { path = "../../crates/broker" }
+# custom-protocol: the screens are built into the exe, no web server is involved.
+tauri = { version = "2", features = ["custom-protocol"] }
+arboard = "3"
+open = "5"
+data-encoding = "2"
+getrandom = "0.3"
+sha1 = "0.10"
+ureq = "3"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+# Keep other programs' settings files in their own order when we add ourselves.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+zeroize = "1"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security_Cryptography",
+] }
+toml_edit = "0.22"
+
+[dev-dependencies]
+tempfile = "3"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
