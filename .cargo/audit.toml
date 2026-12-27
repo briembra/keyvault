@@ -1,0 +1,4 @@
+[advisories]
+# zbus and friends are only used on Linux. This app is built for Windows, so
+# they are never compiled into it.
+ignore = ["RUSTSEC-2026-0724"]

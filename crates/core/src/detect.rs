@@ -71,7 +71,7 @@ fn is_card_number(value: &str) -> bool {
             _ => d * 2,
         })
         .sum();
-    (12..=19).contains(&digits.len()) && sum % 10 == 0
+    (12..=19).contains(&digits.len()) && sum.is_multiple_of(10)
 }
 
 fn is_iban(value: &str) -> bool {
